@@ -415,7 +415,14 @@ class StackItem:
     #     yield self.unevaled
 
 
-def eval_iter(value, init_e, max_stack_size):
+def process_value(value, stack, e):
+    if lst.is_cons_list(value) and not lst.is_nil(value):
+        stack.append(StackItem([], value, e))
+    else:
+        stack[-1].evaled.append(e.get(value) if symbol.is_symbol(value) else value)
+
+
+def eval_iter(value, init_e):
     if symbol.is_symbol(value):
         return init_e.get(value)
 
@@ -425,11 +432,10 @@ def eval_iter(value, init_e, max_stack_size):
     if lst.is_nil(value):
         return value
 
-    stack = [StackItem([], value, init_e)]
-    while True:
-        max_stack_size[0] = max(max_stack_size[0], len(stack))
-        if not stack:
-            raise ValueError("empty stack")
+    stack = [StackItem([], None, None), StackItem([], value, init_e)]
+    max_stack_size = 2
+    while len(stack) > 1:
+        max_stack_size = max(max_stack_size, len(stack))
 
         # print(stack, len(stack), len(stack[-1].evaled), len(stack[-1].unevaled), end="\n\n\n\n")
         # print(stack)
@@ -437,83 +443,38 @@ def eval_iter(value, init_e, max_stack_size):
         evaled = stack[-1].evaled
         unevaled = stack[-1].unevaled
         stack_e = stack[-1].e
-        if symbol.is_symbol(unevaled):
-            res = stack_e.get(unevaled)
+        op = evaled[0] if evaled else None
+
+        if isinstance(op, ldambda.Racro):
+            partial_racro = None
+            new_env = environ.Env(None)
+            tail = unevaled
+            racro_args = op.args
+            while True:
+                if lst.is_nil(racro_args):
+                    new_env.define(REST_ARGS, tail)
+                    break
+                elif lst.is_nil(tail):
+                    partial_racro = ldambda.Racro(racro_args, racroexpand(op.body, new_env))
+                    break
+
+                new_env.define(lst.car(racro_args), lst.car(tail))
+
+                tail = lst.cdr(tail)
+                racro_args = lst.cdr(racro_args)
+
             stack.pop()
-
-            if not stack:
-                return res
+            if not (partial_racro is None):
+                stack[-1].evaled.append(partial_racro)
             else:
-                stack[-1].evaled.append(res)
-                continue
+                process_value(racroexpand(new_env, op.body), stack, stack_e)
 
-        elif not lst.is_cons_list(unevaled):
-            res = unevaled
-            stack.pop()
-
-            if not stack:
-                return res
-            else:
-                stack[-1].evaled.append(res)
-                continue
-
-        elif lst.is_nil(unevaled) and not isinstance(evaled[0], ldambda.Lambda) and not isinstance(evaled[0], ldambda.Racro) and evaled[0] != enums.SF.EVAL:
-            res = apply(evaled, stack_e)
-            stack.pop()
-
-            if not stack:
-                return res
-            else:
-                stack[-1].evaled.append(res)
-                continue
-        else:
-            head = lst.car(unevaled)
-            stack[-1].unevaled = lst.cdr(unevaled)
-            evaled_head = evaled[0] if evaled else None
-
-            if evaled_head == enums.SF.QUOTE:
-                res = head
-            elif (evaled_head == enums.SF.DEF or evaled_head == enums.SF.SET) and len(evaled) % 2 == 1:
-                res = head
-            elif evaled_head == enums.SF.LAMBDA or evaled_head == enums.SF.DAMBDA or evaled_head == enums.SF.RACRO:
-                res = head
-            elif evaled_head == enums.SF.COND and (len(evaled) == 2 or lst.is_nil(lst.cdr(unevaled))):
-                # TODO check bool
-                cond_var = evaled[1] if len(evaled) >= 2 else None
-                if lst.is_nil(lst.cdr(unevaled)) or cond_var:
-                    stack.pop()
-                    if lst.is_cons_list(head):
-                        stack.append(StackItem([], head, stack_e))
-                        continue
-                    elif symbol.is_symbol(head):
-                        res = stack_e.get(head)
-                    else:
-                        res = head
-
-                    if not stack:
-                        return res
-                else:
-                    stack[-1].unevaled = lst.cdr(unevaled)
-                    stack[-1].evaled = evaled[:1]
-                    continue
-            elif evaled_head == enums.SF.EVAL and lst.is_nil(unevaled):
-                # TODO check evaled[1]
-                stack.pop()
-                if lst.is_cons_list(evaled[1]):
-                    stack.append(StackItem([], evaled[1], stack_e))
-                    continue
-                elif symbol.is_symbol(evaled[1]):
-                    res = stack_e.get(evaled[1])
-                else:
-                    res = evaled[1]
-
-                if not stack:
-                    return res
-            elif isinstance(evaled_head, ldambda.Lambda) and lst.is_nil(unevaled):
-                new_e = environ.Env(evaled_head.env)
+        elif lst.is_nil(unevaled) and evaled[0] != enums.SF.EVAL: # and not isinstance(evaled[0], ldambda.Lambda) and not isinstance(evaled[0], ldambda.Racro) and evaled[0] != enums.SF.EVAL and evaled[0] != enums.SF.COND:
+            if isinstance(op, ldambda.Lambda):
+                new_e = environ.Env(op.env)
                 tail_vec = evaled[1:]
-                lambda_args = evaled_head.args
-                big_break = False
+                lambda_args = op.args
+                partial_lambda = None
                 while True:
                     if lst.is_nil(lambda_args):
                         rest_args = lst.nil
@@ -522,59 +483,103 @@ def eval_iter(value, init_e, max_stack_size):
                         new_e.define(REST_ARGS, rest_args)
                         break
                     elif not tail_vec:
-                        # TODO fix this
-                        res = ldambda.Lambda(lambda_args, evaled_head.body, new_e)
-                        stack.pop()
-                        stack[-1].evaled.append(res)
-                        big_break = True
+                        partial_lambda = ldambda.Lambda(lambda_args, op.body, new_e)
                         break
 
                     new_e.define(lst.car(lambda_args), tail_vec[0])
                     tail_vec = tail_vec[1:]
                     lambda_args = lst.cdr(lambda_args)
 
-                if big_break:
-                    continue
+                stack.pop()
+                if not (partial_lambda is None):
+                    stack[-1].evaled.append(partial_lambda)
+                else:
+                    process_value(op.body, stack, new_e)
+
+            elif isinstance(op, ldambda.Dambda):
+                new_e = environ.Env(stack_e)
+                tail_vec = evaled[1:]
+                lambda_args = op.args
+                while True:
+                    if lst.is_nil(lambda_args):
+                        rest_args = lst.nil
+                        for x in tail_vec[::-1]:
+                            rest_args = lst.cons(x, rest_args)
+                        new_e.define(REST_ARGS, rest_args)
+                        break
+                    elif not tail_vec:
+                        raise ValueError("TODO dambda partial")
+
+                    new_e.define(lst.car(lambda_args), tail_vec[0])
+                    tail_vec = tail_vec[1:]
+                    lambda_args = lst.cdr(lambda_args)
 
                 stack.pop()
-                stack.append(StackItem([], evaled_head.body, new_e))
-                continue
+                process_value(op.body, stack, new_e)
 
-            elif isinstance(evaled_head, ldambda.Racro):
-                if not lst.is_nil(unevaled):
-                    res = head
-                else:
-                    new_e = environ.Env(None)
-                    tail_vec = evaled[1:]
-                    racro_args = evaled_head.args
-                    while True:
-                        if lst.is_nil(racro_args):
-                            rest_args = lst.nil
-                            for x in tail_vec[::-1]:
-                                rest_args = lst.cons(x, rest_args)
-                            new_e.define(REST_ARGS, rest_args)
-                            break
-                        elif not tail_vec:
-                            # TODO fix this
-                            raise ValueError("TODO")
-
-                        new_e.define(lst.car(racro_args), tail_vec[0])
-                        tail_vec = tail_vec[1:]
-                        racro_args = lst.cdr(racro_args)
-
-                    stack.pop()
-                    stack.append(StackItem([], racroexpand(new_e, evaled_head.body), stack_e))
-                    continue
-
-            elif lst.is_cons_list(head):
-                stack.append(StackItem([], head, stack_e))
-                continue
-            elif symbol.is_symbol(head):
-                res = stack_e.get(head)
             else:
-                res = head
+                res = apply(evaled, stack_e)
+                stack.pop()
+                stack[-1].evaled.append(res)
 
-            stack[-1].evaled.append(res)
+        else:
+            head = lst.car(unevaled)
+            stack[-1].unevaled = lst.cdr(unevaled)
+
+            if op == enums.SF.QUOTE:
+                stack.pop()
+                stack[-1].evaled.append(head)
+                # TODO check arg count
+            elif (op == enums.SF.DEF or op == enums.SF.SET) and len(evaled) == 1:
+                stack[-1].evaled.append(head)
+                # TODO check symbol
+            elif (op == enums.SF.DEF or op == enums.SF.SET) and len(evaled) == 3:
+                if op == enums.SF.DEF:
+                    stack_e.define(evaled[1], evaled[2])
+                else:
+                    stack_e.set(evaled[1], evaled[2])
+                stack[-1].evaled = evaled[:1]
+                stack[-1].unevaled = unevaled
+            elif op == enums.SF.LAMBDA:
+                stack.pop()
+                args = get_args(unevaled, 2, "TODO")
+                stack[-1].evaled.append(ldambda.Lambda(args[0], args[1], stack_e))
+            elif op == enums.SF.DAMBDA:
+                stack.pop()
+                args = get_args(unevaled, 2, "TODO")
+                stack[-1].evaled.append(ldambda.Dambda(args[0], args[1]))
+            elif op == enums.SF.RACRO:
+                stack.pop()
+                args = get_args(unevaled, 2, "TODO")
+                stack[-1].evaled.append(ldambda.Racro(args[0], args[1]))
+
+            elif op == enums.SF.COND and len(evaled) == 1 and lst.is_nil(lst.cdr(unevaled)):
+                stack.pop()
+                process_value(head, stack, stack_e)
+            elif op == enums.SF.COND and len(evaled) == 2:
+                # TODO check bool
+                cond_var = evaled[1]
+
+                if cond_var:
+                    stack.pop()
+                    process_value(head, stack, stack_e)
+                else:
+                    stack[-1].evaled = evaled[:1]
+
+            elif op == enums.SF.EVAL and len(evaled) == 2:
+                # TODO raise if unevaled unempty
+                stack.pop()
+                process_value(evaled[1], stack, stack_e)
+
+            elif op == enums.SF.DO and lst.is_nil(lst.cdr(unevaled)):
+                stack.pop()
+                process_value(head, stack, stack_e)
+
+            else:
+                process_value(head, stack, stack_e)
+
+    print("max stack size:", max_stack_size)
+    return stack[0].evaled[0]
 
 
 def apply(vec, e):
@@ -601,21 +606,7 @@ def apply(vec, e):
 
     elif isinstance(head, enums.SF):
         tail = vec[1:]
-        # TODO (def a 1 b (+ a 1))
-        if head == enums.SF.DEF:
-            while tail:
-                e.define(tail[0], tail[1])
-                tail = tail[2:]
-            return lst.nil
-        elif head == enums.SF.SET:
-            while tail:
-                e.set(tail[0], tail[1])
-                tail = tail[2:]
-            return lst.nil
-        elif head == enums.SF.QUOTE:
-            # TODO check tail length
-            return tail[0]
-        elif head == enums.SF.TYPEOF:
+        if head == enums.SF.TYPEOF:
             if lst.is_cons_list(tail[0]):
                 return "list"
             elif symbol.is_symbol(tail[0]):
@@ -631,12 +622,11 @@ def apply(vec, e):
         elif head == enums.SF.CDR:
             # TODO check tail length
             return lst.cdr(tail[0])
-        # elif head == enums.SF.COND:
-        # elif head == enums.SF.EVAL:
         elif head == enums.SF.PRINT:
             for x in tail:
                 print(repr(x), end=" ")
             print()
+            return lst.nil
         elif head == enums.SF.READ:
             for x in tail:
                 print(repr(x), end=" ")
@@ -646,16 +636,22 @@ def apply(vec, e):
             return x
         elif head == enums.SF.SYMBOL:
             return symbol.symbol(repr(tail[0]))
-        elif head == enums.SF.DO:
-            return tail[-1]
-        elif head == enums.SF.LAMBDA:
-            return ldambda.Lambda(tail[0], tail[1], e)
-        elif head == enums.SF.DAMBDA:
-            return ldambda.Dambda(tail[0], tail[1])
-        elif head == enums.SF.RACRO:
-            return ldambda.Racro(tail[0], tail[1])
+        elif head == enums.SF.DEF:
+            if len(tail) == 2:
+                e.define(tail[0], tail[1])
+            return lst.nil
+        elif head == enums.SF.SET:
+            if len(tail) == 2:
+                e.set(tail[0], tail[1])
+            return lst.nil
+        elif head == enums.SF.DO or head == enums.SF.COND:
+            return lst.nil
+        elif head == enums.SF.PANIC:
+            print("PANIC !!!!!!!!")
+            return lst.nil
+        elif head == enums.SF.CURTIME:
+            return time.time()
         # TODO the rest of them
-
 
 # TODO
 def map_list(f, l):

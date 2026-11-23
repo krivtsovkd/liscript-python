@@ -134,23 +134,28 @@
 
 
 
-(defn id (x) x)
+; (defn id (x) x)
 
-(defn sum (cont n)
-  (cond
-    (<= n 0) (cont 0)
-    (sum (lambda (x) (cont (+ n x))) (- n 1))))
+; (defn sum (cont n)
+;   (cond
+;     (<= n 0) (cont 0)
+;     (sum (lambda (x) (cont (+ n x))) (- n 1))))
 
-(defn map-cps (cont f l)
-  (cond
-    (nil? l) (cont nil)
-    (map-cps (lambda (x) (cont (cons (f (car l)) x))) f (cdr l))))
+; (defn map-cps (cont f l)
+;   (cond
+;     (nil? l) (cont nil)
+;     (map-cps (lambda (x) (cont (cons (f (car l)) x))) f (cdr l))))
 
-; cont = id
-; cont = (lambda (x) (cont (cons (f (car l)) x)))
-; cont = (lambda (x) ((^^^) (cons (f (car l)) x)))
+; ; cont = id
+; ; cont = (lambda (x) (cont (cons (f (car l)) x)))
+; ; cont = (lambda (x) ((^^^) (cons (f (car l)) x)))
 
-(defn foldr-cps (cont f a l)
-  (cond
-    (nil? l) (cont a)
-    (foldr-cps (lambda (x) (cont (f x (car l)))) f a (cdr l))))
+; (defn foldr-cps (cont f a l)
+;   (cond
+;     (nil? l) (cont a)
+;     (foldr-cps (lambda (x) (cont (f x (car l)))) f a (cdr l))))
+
+; (defracro while (condition) (while-codegen 'condition 'rest-args))
+
+(def k 0)
+(while (< k 2) (print k) (+= k 1))

@@ -5,7 +5,7 @@
 (def list? (lambda (l) (= "list" (typeof l))))
 (def symbol? (lambda (s) (= "symbol" (typeof s))))
 
-(def benchmark (dambda (label f)
+(def benchmark (lambda (label f)
   (do
     (def benchmark-start-time (current-time))
     (eval f)
@@ -348,3 +348,9 @@
     (list cond condition (cons do body)))
 
 (defracro when (condition) (eval (when-codegen 'condition 'rest-args)))
+
+; TODO tests
+(def concat
+  (reduce (lambda (acc e) (append acc e)) nil))
+
+(defn id (x) x)

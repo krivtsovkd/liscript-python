@@ -4,6 +4,7 @@ import eval
 import readline
 import env
 import settings
+import lst
 
 
 def read_file(filename):
@@ -15,7 +16,7 @@ def read_file(filename):
 
 
 def read(e):
-    cmd = input(">>> ")
+    cmd = input("i>>> " if settings.settings.eval_iter else "r>>> ")
 
     if len(cmd) == 0 or cmd[0] != ':':
         return cmd, False
@@ -23,6 +24,11 @@ def read(e):
     if cmd[1] == 'l':
         filename = cmd[3:]
         return read_file(filename)
+
+    if cmd[1] == 's':
+        if cmd[3:] == "ei":
+            settings.settings.eval_iter = not settings.settings.eval_iter
+        return "()", False
 
     return "command not found", False
 
@@ -45,8 +51,8 @@ def evaluate(text, e, is_file):
             # print("macroexpand:")
             # print(ast.show_ast(x))
             if settings.settings.eval_iter:
-                max_stack_size = [1]
-                x = eval.eval_iter(x, env.runtime_env, max_stack_size)
+                # max_stack_size = [1]
+                x = eval.eval_iter(x, env.runtime_env)
                 # print(max_stack_size[0])
             else:
                 x = eval.eval(x, env.runtime_env, False)
