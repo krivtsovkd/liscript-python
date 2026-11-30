@@ -10,7 +10,7 @@ class PR(Enum):
 
 
 class SF(Enum):
-    (DEF, SET, QUOTE, TYPEOF, CONS, CAR, CDR, COND, PRINT, READ, EVAL, SYMBOL, DO, LAMBDA, DAMBDA, RACRO, PANIC, PYTHON, CURTIME, DEFMACRO, WHILE, EVALIN) = range(22)
+    (DEF, SET, QUOTE, TYPEOF, CONS, CAR, CDR, COND, PRINT, READ, EVAL, SYMBOL, DO, LAMBDA, DAMBDA, RACRO, PANIC, CURTIME, DEFMACRO, WHILE, EVALIN, PYTHON) = range(22)
 
 
 ValuesToString = {
@@ -44,11 +44,11 @@ ValuesToString = {
     SF.DAMBDA: "dambda",
     SF.RACRO: "racro",
     SF.PANIC: "panic",
-    SF.PYTHON: "python?",
     SF.CURTIME: "current-time",
     SF.DEFMACRO: "defmacro",
     SF.WHILE: "while-core",
     SF.EVALIN: "eval-in",
+    SF.PYTHON: "python!",
 }
 
 StringToValue = dict(zip(ValuesToString.values(), ValuesToString.keys()))

@@ -211,10 +211,10 @@
     (reduce f (f acc (car l)) (cdr l))))
 (def foldl reduce)
 
-(defnrec foldr (f a l)
+(defnrec foldr (f acc l)
   (cond
-    (nil? l) a
-    (f (foldr f a (cdr l)) (car l))))
+    (nil? l) acc
+    (f (foldr f acc (cdr l)) (car l))))
 
 ; (defnrec append (a b)
 ;   (cond
@@ -276,8 +276,8 @@
     (do
       (def
         half-len (/ (length l) 2)
-        lh (take l half-len)
-        rh (drop l half-len))
+        lh (take half-len l)
+        rh (drop half-len l))
       (merge (merge-sort lh) (merge-sort rh)))))
 
 ; begin pattern matching
@@ -350,6 +350,7 @@
 (defracro when (condition) (eval (when-codegen 'condition 'rest-args)))
 
 ; TODO tests
+; TODO consider foldr
 (def concat
   (reduce (lambda (acc e) (append acc e)) nil))
 

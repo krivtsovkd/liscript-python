@@ -2,7 +2,7 @@
 import time
 import lst
 import enums
-import ast
+import show
 import symbol
 import settings
 import parser
@@ -13,7 +13,7 @@ REST_ARGS = symbol.symbol("rest-args")
 
 
 def repr(x):
-    return x if isinstance(x, str) else ast.show_ast(x)
+    return x if isinstance(x, str) else show.show_ast(x)
 
 
 Operations = {
@@ -26,7 +26,7 @@ Operations = {
 }
 
 Predicates = {
-    enums.PR.Eq: lambda x, y: ast.equal(x, y),
+    enums.PR.Eq: lambda x, y: show.equal(x, y),
     enums.PR.Gt: lambda x, y: x > y,
     enums.PR.Lt: lambda x, y: x < y,
     enums.PR.Gte: lambda x, y: x >= y,
@@ -131,7 +131,7 @@ def eval(value, e, is_lazy):
             dambda_args[1] = eval(dambda_args[1], e, False)
 
             if not lst.is_cons_list(dambda_args[1]):
-                raise ValueError("expected cons list, got " + ast.show_ast(dambda_args[1]) + " in:\n" + ast.show_ast(value))
+                raise ValueError("expected cons list, got " + show.show_ast(dambda_args[1]) + " in:\n" + show.show_ast(value))
 
             return lst.cons(dambda_args[0], dambda_args[1])
 
@@ -142,9 +142,9 @@ def eval(value, e, is_lazy):
                 if settings.settings.implicit_list_interface:
                     return arg
                 else:
-                    raise ValueError("expected cons list, got " + ast.show_ast(arg) + " in:\n" + ast.show_ast(value))
+                    raise ValueError("expected cons list, got " + show.show_ast(arg) + " in:\n" + show.show_ast(value))
             elif lst.is_nil(arg):
-                raise ValueError("expected nonempty list in:\n" + ast.show_ast(value))
+                raise ValueError("expected nonempty list in:\n" + show.show_ast(value))
 
             return lst.car(arg)
 
@@ -155,9 +155,9 @@ def eval(value, e, is_lazy):
                 if settings.settings.implicit_list_interface:
                     return lst.nil
                 else:
-                    raise ValueError("expected cons list, got " + ast.show_ast(arg) + " in:\n" + ast.show_ast(value))
+                    raise ValueError("expected cons list, got " + show.show_ast(arg) + " in:\n" + show.show_ast(value))
             elif lst.is_nil(arg):
-                raise ValueError("expected nonempty list in:\n" + ast.show_ast(value))
+                raise ValueError("expected nonempty list in:\n" + show.show_ast(value))
 
             return lst.cdr(arg)
 
@@ -213,11 +213,11 @@ def eval(value, e, is_lazy):
             while not lst.is_nil(tail):
                 var_sym = lst.car(tail)
                 if not symbol.is_symbol(var_sym):
-                    raise ValueError("expected symbol, got " + ast.show_ast(var_sym) + " in:\n" + ast.show_ast(value))
+                    raise ValueError("expected symbol, got " + show.show_ast(var_sym) + " in:\n" + show.show_ast(value))
                 tail = lst.cdr(tail)
 
                 if lst.is_nil(tail):
-                    raise ValueError("expected even number of arguments to def:\n" + ast.show_ast(value))
+                    raise ValueError("expected even number of arguments to def:\n" + show.show_ast(value))
 
                 e.define(var_sym, eval(lst.car(tail), e, False))
 
@@ -229,11 +229,11 @@ def eval(value, e, is_lazy):
             while not lst.is_nil(tail):
                 var_sym = lst.car(tail)
                 if not symbol.is_symbol(var_sym):
-                    raise ValueError("expected symbol, got " + ast.show_ast(var_sym) + " in:\n" + ast.show_ast(value))
+                    raise ValueError("expected symbol, got " + show.show_ast(var_sym) + " in:\n" + show.show_ast(value))
                 tail = lst.cdr(tail)
 
                 if lst.is_nil(tail):
-                    raise ValueError("expected even number of arguments to set:\n" + ast.show_ast(value))
+                    raise ValueError("expected even number of arguments to set:\n" + show.show_ast(value))
 
                 e.set(var_sym, eval(lst.car(tail), e, False))
 
@@ -245,7 +245,7 @@ def eval(value, e, is_lazy):
             dambda_args = get_args(tail, 2, repr(value))
             # TODO check that args are symbols
             if not lst.is_cons_list(dambda_args[0]):
-                raise ValueError("Expected cons list, got " + ast.show_ast(dambda_args[0]) + " in:\n" + ast.show_ast(value))
+                raise ValueError("Expected cons list, got " + show.show_ast(dambda_args[0]) + " in:\n" + show.show_ast(value))
 
             return ldambda.Lambda(dambda_args[0], dambda_args[1], e)
 
@@ -253,7 +253,7 @@ def eval(value, e, is_lazy):
             dambda_args = get_args(tail, 2, repr(value))
             # TODO check that args are symbols
             if not lst.is_cons_list(dambda_args[0]):
-                raise ValueError("Expected cons list, got " + ast.show_ast(dambda_args[0]) + " in:\n" + ast.show_ast(value))
+                raise ValueError("Expected cons list, got " + show.show_ast(dambda_args[0]) + " in:\n" + show.show_ast(value))
 
             return ldambda.Dambda(dambda_args[0], dambda_args[1])
 
@@ -261,16 +261,13 @@ def eval(value, e, is_lazy):
             dambda_args = get_args(tail, 2, repr(value))
             # TODO check that args are symbols
             if not lst.is_cons_list(dambda_args[0]):
-                raise ValueError("Expected cons list, got " + ast.show_ast(dambda_args[0]) + " in:\n" + ast.show_ast(value))
+                raise ValueError("Expected cons list, got " + show.show_ast(dambda_args[0]) + " in:\n" + show.show_ast(value))
 
             return ldambda.Racro(dambda_args[0], dambda_args[1])
 
         elif head == enums.SF.PANIC:
             arg = eval(get_args(tail, 1, repr(value))[0], e, False)
-            raise ValueError(ast.show_ast(arg))
-
-        elif head == enums.SF.PYTHON:
-            return True
+            raise ValueError(show.show_ast(arg))
 
         elif head == enums.SF.CURTIME:
             return time.time()
@@ -297,13 +294,26 @@ def eval(value, e, is_lazy):
             # TODO error checking
             eval_lambda = eval(lst.car(tail), e, False)
             if not isinstance(eval_lambda, ldambda.Lambda):
-                raise ValueError("Expected lambda in evalin, got:\n" + ast.show_ast(eval_lambda))
+                raise ValueError("Expected lambda in evalin, got:\n" + show.show_ast(eval_lambda))
             special_e = eval_lambda.env
             tail = lst.cdr(tail)
             out = lst.nil
 
             while not lst.is_nil(tail):
                 out = eval(lst.car(tail), special_e, is_lazy if lst.is_nil(lst.cdr(tail)) else False)
+                tail = lst.cdr(tail)
+
+            return out
+
+        elif head == enums.SF.PYTHON:
+            out = lst.nil
+            while not lst.is_nil(tail):
+                k = eval(lst.car(tail), e, False)
+                if not isinstance(k, str):
+                    raise ValueError("python! expects a string TODO better error")
+                # out = eval(k)
+                import builtins
+                out = builtins.eval(k)
                 tail = lst.cdr(tail)
 
             return out
@@ -360,7 +370,7 @@ def eval(value, e, is_lazy):
                 new_env.define(REST_ARGS, cons_out)
                 break
             elif lst.is_nil(tail):
-                raise ValueError("Dambda partial application not allowed in:\n" + ast.show_ast(value))
+                raise ValueError("Dambda partial application not allowed in:\n" + show.show_ast(value))
 
             arg = eval(lst.car(tail), e, False)
             sym = lst.car(dambda_args)
@@ -397,8 +407,21 @@ def eval(value, e, is_lazy):
 
         return eval(racroexpand(new_env, head.body), e, False)
 
+    elif callable(head):
+        args = []
+        tail = lst.cdr(value)
+        while not lst.is_nil(tail):
+            args.append(eval(lst.car(tail), e, False))
+            tail = lst.cdr(tail)
+        return head(*args)
+
     else:
-        raise ValueError("head not callable:\n" + ast.show_ast(head) + "\nin:\n" + ast.show_ast(value))
+        try:
+            arg = eval(get_args(lst.cdr(value), 1, repr(value))[0], e, False)
+            return getattr(head, arg)
+        except Exception:
+            # print(e)
+            raise ValueError("head not callable:\n" + show.show_ast(head) + "\nin:\n" + show.show_ast(value))
 
 
 class StackItem:
@@ -557,8 +580,9 @@ def eval_iter(value, init_e):
                 stack.pop()
                 process_value(head, stack, stack_e)
             elif op == enums.SF.COND and len(evaled) == 2:
-                # TODO check bool
                 cond_var = evaled[1]
+                if not isinstance(cond_var, bool):
+                    raise ValueError("cond expected bool, got " + show.show_ast(cond_var) + " with rest:\n" + show.show_ast(unevaled))
 
                 if cond_var:
                     stack.pop()
@@ -578,7 +602,7 @@ def eval_iter(value, init_e):
             else:
                 process_value(head, stack, stack_e)
 
-    print("max stack size:", max_stack_size)
+    # print("max stack size:", max_stack_size)
     return stack[0].evaled[0]
 
 
@@ -682,7 +706,7 @@ def macroexpand(value):
                     new_env.define(REST_ARGS, map_list(macroexpand, tail))
                     break
                 elif lst.is_nil(tail):
-                    raise ValueError("cant partially apply macro:\n" + ast.show_ast(value))
+                    raise ValueError("cant partially apply macro:\n" + show.show_ast(value))
 
                 new_env.define(lst.car(macro_args), macroexpand(lst.car(tail)))
 

@@ -1,5 +1,5 @@
 import symbol
-import ast
+import show
 from settings import settings
 
 
@@ -45,7 +45,7 @@ class Env:
     def print(self):
         print("env:")
         for k in self.values.keys():
-            print(k, ":", ast.show_ast(self.values[k]))
+            print(k, ":", show.show_ast(self.values[k]))
         print()
 
 
