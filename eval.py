@@ -103,7 +103,8 @@ def eval(value, e, is_lazy):
     if lst.is_nil(value):
         return value
 
-    head = eval(lst.car(value), e, is_lazy if lst.is_nil(lst.cdr(value)) else False)
+    # head = eval(lst.car(value), e, is_lazy if lst.is_nil(lst.cdr(value)) else False)
+    head = eval(lst.car(value), e, False)
 
     if isinstance(head, enums.OP):
         return fold_op(head, lst.cdr(value), e)
@@ -126,14 +127,20 @@ def eval(value, e, is_lazy):
                 return type(arg).__name__
 
         elif head == enums.SF.CONS:
-            dambda_args = get_args(tail, 2, repr(value))
-            dambda_args[0] = eval(dambda_args[0], e, False)
-            dambda_args[1] = eval(dambda_args[1], e, False)
+            if not settings.settings.lazy_list:
+                args = get_args(tail, 2, repr(value))
+                args[0] = eval(args[0], e, False)
+                args[1] = eval(args[1], e, False)
 
-            if not lst.is_cons_list(dambda_args[1]):
-                raise ValueError("expected cons list, got " + show.show_ast(dambda_args[1]) + " in:\n" + show.show_ast(value))
+                if not lst.is_cons_list(args[1]):
+                    raise ValueError("expected cons list, got " + show.show_ast(args[1]) + " in:\n" + show.show_ast(value))
 
-            return lst.cons(dambda_args[0], dambda_args[1])
+                return lst.cons(args[0], args[1])
+            else:
+                args = get_args(tail, 2, repr(value))
+                args[0] = eval(args[0], e, False)
+
+                return lst.cons(args[0], lst.LazyCDR(args[1], e, eval))
 
         elif head == enums.SF.CAR:
             arg = eval(get_args(tail, 1, repr(value))[0], e, False)
@@ -562,7 +569,7 @@ def eval_iter(value, init_e):
                 else:
                     stack_e.set(evaled[1], evaled[2])
                 stack[-1].evaled = evaled[:1]
-                stack[-1].unevaled = unevaled
+                stack[-1].evaled.append(head)
             elif op == enums.SF.LAMBDA:
                 stack.pop()
                 args = get_args(unevaled, 2, "TODO")

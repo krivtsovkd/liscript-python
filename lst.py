@@ -1,41 +1,54 @@
-# class List:
-#     def __init__(self, car, cdr):
-#         self.car = car
-#         self.cdr = cdr
+class LazyCDR:
+    def __init__(self, v, e, f):
+        self.v = v
+        self.e = e
+        self.f = f
 
 
-# def is_cons_list(val):
-#     return isinstance(val, List)
-
-
-# def cons(car, cdr):
-#     return List(car, cdr)
-
-
-# def car(list):
-#     return list.car
-
-
-# def cdr(list):
-#     return list.cdr
-
-
+class List:
+    def __init__(self, car, cdr):
+        self.car = car
+        self.cdr = cdr
 
 
 def is_cons_list(val):
-    return type(val) is tuple
+    return isinstance(val, List)
 
 
 def cons(car, cdr):
-    return (car, cdr)
+    return List(car, cdr)
 
 
 def car(list):
-    return list[0]
+    return list.car
 
 
 def cdr(list):
-    return list[1]
+    cdr = list.cdr
+    if isinstance(cdr, LazyCDR):
+        r = cdr.f(cdr.v, cdr.e, False)
+        list.cdr = r
+        return r
+    else:
+        return cdr
+
+
+
+
+# def is_cons_list(val):
+#     return type(val) is tuple
+
+
+# def cons(car, cdr):
+#     return (car, cdr)
+
+
+# def car(list):
+#     return list[0]
+
+
+# def cdr(list):
+#     return list[1]
 
 
 # lambda impl start

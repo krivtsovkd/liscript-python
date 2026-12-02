@@ -5,6 +5,7 @@ class Settings:
         self.immutable_mode = False
         self.tco = True  # TODO implement
         self.eval_iter = False
+        self.lazy_list = True
 
 
 settings = Settings()

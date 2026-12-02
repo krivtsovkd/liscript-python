@@ -184,14 +184,20 @@
 
 (def repeat (repeat-impl nil))
 
+; (defnrec filter (f l)
+;   (cond
+;     (nil? l) nil
+;     (do
+;       (def rest (filter f (cdr l)))
+;       (cond
+;         (f (car l)) (cons (car l) rest)
+;         rest))))
+
 (defnrec filter (f l)
   (cond
     (nil? l) nil
-    (do
-      (def rest (filter f (cdr l)))
-      (cond
-        (f (car l)) (cons (car l) rest)
-        rest))))
+    (f (car l)) (cons (car l) (filter f (cdr l)))
+    (filter f (cdr l))))
 
 (defnrec filter-reverse-impl (acc f l)
   (cond

@@ -1,5 +1,5 @@
 (defn memo-lambda (lam)
-  (def result nil)
+  (def result 42)
   (def evaluated? false)
   (lambda () (cond evaluated? result
     (do
