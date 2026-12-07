@@ -46,7 +46,7 @@ def evaluate(text, e, is_file):
             break
 
         try:
-            # x = eval.macroexpand(x)
+            x = eval.macroexpand(x)
             # print("macroexpand:")
             # print(show.show_ast(x))
             if settings.settings.eval_iter:

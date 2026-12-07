@@ -14,17 +14,20 @@
     (def time-taken-unit (cond (>= time-taken-s 1.0) "s" "ms"))
     (print "Benchmark" label "took" time-taken-real time-taken-unit))))
 
-(def defracro (racro (name args body) (def name (racro args body))))
+; (def defracro (racro (name args body) (def name (racro args body))))
 
-; (defmacro defn (name args)
-;   (list def name
-;     (list lambda args
-;       (cond
-;         (nil? rest-args) nil
-;         (nil? (cdr rest-args)) (car rest-args)
-;         (cons do rest-args)))))
+(defmacro defn (name args)
+  (list def name
+    (list lambda args
+      (cond
+        (nil? rest-args) nil
+        (nil? (cdr rest-args)) (car rest-args)
+        (cons do rest-args)))))
 
-; (defmacro += (name n) (list set! name (list + name n)))
+(defmacro += (name n) (list set! name (list + name n)))
+(defmacro -= (name n) (list set! name (list - name n)))
+
+; ---- bools
 
 ; (defmacro or-impl (z)
 ;   (cond
@@ -33,11 +36,17 @@
 
 ; (defmacro or () (list 'or-impl rest-args))
 
-; (defmacro or ()
-;   (cond
-;     (nil? rest-args) false
-;     (nil? (cdr rest-args)) (car rest-args)
-;     (list cond (car rest-args) true (cons 'or (cdr rest-args)))))
+(defmacro or ()
+  (cond
+    (nil? rest-args) false
+    (nil? (cdr rest-args)) (car rest-args)
+    (list cond (car rest-args) true (cons 'or (cdr rest-args)))))
+
+(defmacro and ()
+  (cond
+    (nil? rest-args) true
+    (nil? (cdr rest-args)) (car rest-args)
+    (list cond (car rest-args) (cons 'and (cdr rest-args)) false)))
 
 ; (defmacro prepend-1-m (a l) (cons a l))
 ; (defmacro prepend-2-m (a b l) (cons a (cons b l)))
@@ -54,21 +63,34 @@
 ;     (nil? (cdr rest-args)) (car rest-args)
 ;     (list 'prepend-1-m cond (cons 'or-impl rest-args))))
 
-(def defn-codegen (lambda (name args body)
-  (list def name
-    (list lambda args
-      (cond
-        (nil? body) nil
-        (nil? (cdr body)) (car body)
-        (cons do body))))))
-
-(defracro defn (name args) (eval (defn-codegen 'name 'args 'rest-args)))
-
 ; (defmacro or ()
 ;   (cond
 ;     (nil? rest-args) false
 ;     (nil? (cdr rest-args)) (car rest-args)
 ;     (cons cond (intersperse true rest-args))))
+
+; (defracro or () (eval (cons cond (intersperse true 'rest-args))))
+
+(defn not (b) (= false b))
+
+; (defn and-codegen (l)
+;   (cond
+;     (nil? l) true
+;     (list cond (car l) (and-codegen (cdr l)) false)))
+
+; (defracro and () (eval (and-codegen 'rest-args)))
+
+; ---- no more bools
+
+; (def defn-codegen (lambda (name args body)
+;   (list def name
+;     (list lambda args
+;       (cond
+;         (nil? body) nil
+;         (nil? (cdr body)) (car body)
+;         (cons do body))))))
+
+; (defracro defn (name args) (eval (defn-codegen 'name 'args 'rest-args)))
 
 (defn t (a) (print "t: " a) a)
 
@@ -95,75 +117,69 @@
 
 ; (defracro defnrec (name args) (eval (defnrec-codegen 'name (cons 'name 'args) (fix-recursive-body 'name 'rest-args))))
 
-(defn defnrec-codegen (name args body)
-  (list def name
-    (list fix
-      (list lambda args
-        (cons do
-          (cons (list def name (list name name)) body))))))
+; (defn defnrec-codegen (name args body)
+;   (list def name
+;     (list fix
+;       (list lambda args
+;         (cons do
+;           (cons (list def name (list name name)) body))))))
 
-(defracro defnrec (name args) (eval (defnrec-codegen 'name (cons 'name 'args) 'rest-args)))
+; (defracro defnrec (name args) (eval (defnrec-codegen 'name (cons 'name 'args) 'rest-args)))
 
-(defn not (b) (= false b))
-
-(defnrec and-codegen (l)
-  (cond
-    (nil? l) true
-    (list cond (car l) (and-codegen (cdr l)) false)))
-
-(defracro and () (eval (and-codegen 'rest-args)))
-
-(defnrec intersperse (e l)
+(defn intersperse (e l)
   (cond
     (nil? l) nil
     (nil? (cdr l)) l
     (cons (car l) (cons e (intersperse e (cdr l))))))
 
-(defracro or () (eval (cons cond (intersperse true 'rest-args))))
-
 (defn inc (a) (+ a 1))
 
-(defnrec n-times (n f x)
+(defn n-times (n f x)
   (cond
     (<= n 0) x
     (n-times (- n 1) f (f x))))
 
-(defnrec list-ref (i l)
+(defn list-ref (i l)
   (cond
     (< i 0) (error "Index < 0")
     (nil? l) (error "Index out of bounds")
     (= i 0) (car l)
     (list-ref (- i 1) (cdr l))))
 
-(defnrec range-impl (acc from to)
+(defn range-naive (from to)
+  (cond
+    (> from to) nil
+    (cons from (range-naive (+ from 1) to))))
+
+(defn range-impl (acc from to)
   (cond
     (> from to) acc
     (range-impl (cons to acc) from (- to 1))))
 (def range (range-impl nil))
 
-(defnrec take (n l)
+(defn take (n l)
   (cond
     (<= n 0) nil
     (nil? l) nil
     (cons (car l) (take (- n 1) (cdr l)))))
 
-(defnrec drop (n l)
+(defn drop (n l)
   (cond
     (<= n 0) l
     (nil? l) nil
     (drop (- n 1) (cdr l))))
 
-; (defnrec iter (f l)
-;   (cond
-;     (nil? l) nil
-;     (do (f (car l)) (iter f (cdr l)))))
+(defn do-seq (f l)
+  (cond
+    (nil? l) nil
+    (do (f (car l)) (do-seq f (cdr l)))))
 
-(defnrec map (f l)
+(defn map (f l)
   (cond
     (nil? l) nil
     (cons (f (car l)) (map f (cdr l)))))
 
-(defnrec map-reverse-impl (acc f l)
+(defn map-reverse-impl (acc f l)
   (cond
     (nil? l) acc
     (map-reverse-impl (cons (f (car l)) acc) f (cdr l))))
@@ -171,20 +187,20 @@
 
 ; (defn init (length func) (map func (range 0 (- length 1))))
 
-(defnrec zip-with (f xs ys)
+(defn zip-with (f xs ys)
   (cond
     (nil? xs) nil
     (nil? ys) nil
     (cons (f (car xs) (car ys)) (zip-with f (cdr xs) (cdr ys)))))
 
-(defnrec repeat-impl (acc len e)
+(defn repeat-impl (acc len e)
   (cond
     (<= len 0) acc
     (repeat-impl (cons e acc) (- len 1) e)))
 
 (def repeat (repeat-impl nil))
 
-; (defnrec filter (f l)
+; (defn filter (f l)
 ;   (cond
 ;     (nil? l) nil
 ;     (do
@@ -193,13 +209,13 @@
 ;         (f (car l)) (cons (car l) rest)
 ;         rest))))
 
-(defnrec filter (f l)
+(defn filter (f l)
   (cond
     (nil? l) nil
     (f (car l)) (cons (car l) (filter f (cdr l)))
     (filter f (cdr l))))
 
-(defnrec filter-reverse-impl (acc f l)
+(defn filter-reverse-impl (acc f l)
   (cond
     (nil? l) acc
     (filter-reverse-impl
@@ -211,18 +227,18 @@
 
 (defn filter-tco (f l) (reverse (filter-reverse f l)))
 
-(defnrec reduce (f acc l)
+(defn reduce (f acc l)
   (cond
     (nil? l) acc
     (reduce f (f acc (car l)) (cdr l))))
 (def foldl reduce)
 
-(defnrec foldr (f acc l)
+(defn foldr (f acc l)
   (cond
     (nil? l) acc
     (f (foldr f acc (cdr l)) (car l))))
 
-; (defnrec append (a b)
+; (defn append (a b)
 ;   (cond
 ;     (nil? a) b
 ;     (cons (car a) (append (cdr a) b))))
@@ -238,13 +254,13 @@
 
 (defn map-tco (f l) (reverse (map-reverse f l)))
 
-(defnrec all (f l)
+(defn all (f l)
   (cond
     (nil? l) true
     (f (car l)) (all f (cdr l))
     false))
 
-(defnrec any (f l)
+(defn any (f l)
   (cond
     (nil? l) false
     (f (car l)) true
@@ -252,13 +268,13 @@
 
 (defn contains? (elem l) (any (lambda (e) (= e elem)) l))
 
-(defnrec distinct (l)
+(defn distinct (l)
   (cond
     (nil? l) nil
     (contains? (car l) (cdr l)) (distinct (cdr l))
     (cons (car l) (distinct (cdr l)))))
 
-(defnrec distinct-reverse-impl (acc l)
+(defn distinct-reverse-impl (acc l)
   (cond
     (nil? l) acc
     (contains? (car l) (cdr l)) (distinct-reverse-impl acc (cdr l))
@@ -268,14 +284,14 @@
 
 (defn distinct-tco (l) (reverse (distinct-reverse l)))
 
-(defnrec merge (a b)
+(defn merge (a b)
   (cond
     (nil? a) b
     (nil? b) a
     (< (car a) (car b)) (cons (car a) (merge (cdr a) b))
     (cons (car b) (merge a (cdr b)))))
 
-(defnrec merge-sort (l)
+(defn merge-sort (l)
   (cond
     (nil? l) nil
     (nil? (cdr l)) l
@@ -295,7 +311,7 @@
     (append a b)))
 
 ; (s1 v1 s2 v2 ...) | false
-(defnrec pm-codegen (t v)
+(defn pm-codegen (t v)
   (cond
     (symbol? t) (cond (= t '_) nil (list t (list quote v))) ; (a 1) (b 2) -> (a 1 b 2)
     (list? t)
@@ -321,7 +337,8 @@
     (= code false) false
     (list do (cons def code) true)))
 
-(defracro pm (t v) (eval (pm-final 't v)))
+; (defracro pm (t v) (eval (pm-final 't v)))
+(def pm pm-final)
 
 ; (defn map1 (f l)
 ;   (cond
@@ -330,16 +347,24 @@
 
 ; end pattern matching
 
-(defracro += (name n) (set! name (+ name n)))
-(defracro -= (name n) (set! name (- name n)))
+; (defracro += (name n) (set! name (+ name n)))
+; (defracro -= (name n) (set! name (- name n)))
 
-(defn while-codegen (condition body)
+; (defn while-codegen (condition body)
+;   (list fix
+;       (list lambda '(__f)
+;         (list cond condition
+;           (append (cons do body) '((__f __f)))
+;         nil))))
+; (defracro while (condition) (eval (while-codegen 'condition 'rest-args)))
+
+
+(defmacro while (condition)
   (list fix
-      (list lambda '(__f)
-        (list cond condition
-          (append (cons do body) '((__f __f)))
-        nil))))
-(defracro while (condition) (eval (while-codegen 'condition 'rest-args)))
+    (list lambda '(__f)
+      (list cond condition
+        (append (cons do rest-args) '((__f __f)))
+      nil))))
 
 
 ; (defn while-codegen (condition body)
@@ -350,10 +375,13 @@
 ;       '(while-recursive)))))
 ; (defracro while (condition) (eval (while-codegen 'condition 'rest-args)))
 
-(defn when-codegen (condition body)
-    (list cond condition (cons do body)))
+; (defn when-codegen (condition body)
+;     (list cond condition (cons do body)))
 
-(defracro when (condition) (eval (when-codegen 'condition 'rest-args)))
+; (defracro when (condition) (eval (when-codegen 'condition 'rest-args)))
+
+(defmacro when (condition)
+    (list cond condition (cons do rest-args)))
 
 ; TODO tests
 ; TODO consider foldr

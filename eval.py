@@ -81,21 +81,31 @@ def get_args(values, count, desc):
     return out
 
 
-def racroexpand(e, value):
-    if symbol.is_symbol(value):
-        try:
-            return e.get(value)
-        except ValueError:
-            return value
-    elif lst.is_cons_list(value):
-        return lst.nil if lst.is_nil(value) else lst.cons(racroexpand(e, lst.car(value)), racroexpand(e, lst.cdr(value)))
-    else:
-        return value
+# def racroexpand(e, value):
+#     if symbol.is_symbol(value):
+#         try:
+#             return e.get(value)
+#         except ValueError:
+#             return value
+#     elif lst.is_cons_list(value):
+#         return lst.nil if lst.is_nil(value) else lst.cons(racroexpand(e, lst.car(value)), racroexpand(e, lst.cdr(value)))
+#     else:
+#         return value
+
+
+class LazyDef:
+    def __init__(self, v, e):
+        self.v = v
+        self.e = e
 
 
 def eval(value, e, is_lazy):
     if symbol.is_symbol(value):
-        return e.get(value)
+        v = e.get(value)
+        if isinstance(v, LazyDef):
+            v = eval(v.v, v.e, False)
+            e.define(value, v)
+        return v
 
     if not lst.is_cons_list(value):
         return value
@@ -103,7 +113,6 @@ def eval(value, e, is_lazy):
     if lst.is_nil(value):
         return value
 
-    # head = eval(lst.car(value), e, is_lazy if lst.is_nil(lst.cdr(value)) else False)
     head = eval(lst.car(value), e, False)
 
     if isinstance(head, enums.OP):
@@ -127,9 +136,9 @@ def eval(value, e, is_lazy):
                 return type(arg).__name__
 
         elif head == enums.SF.CONS:
+            args = get_args(tail, 2, repr(value))
+            args[0] = eval(args[0], e, False)
             if not settings.settings.lazy_list:
-                args = get_args(tail, 2, repr(value))
-                args[0] = eval(args[0], e, False)
                 args[1] = eval(args[1], e, False)
 
                 if not lst.is_cons_list(args[1]):
@@ -137,9 +146,6 @@ def eval(value, e, is_lazy):
 
                 return lst.cons(args[0], args[1])
             else:
-                args = get_args(tail, 2, repr(value))
-                args[0] = eval(args[0], e, False)
-
                 return lst.cons(args[0], lst.LazyCDR(args[1], e, eval))
 
         elif head == enums.SF.CAR:
@@ -226,7 +232,10 @@ def eval(value, e, is_lazy):
                 if lst.is_nil(tail):
                     raise ValueError("expected even number of arguments to def:\n" + show.show_ast(value))
 
-                e.define(var_sym, eval(lst.car(tail), e, False))
+                if settings.settings.lazy_def == False:
+                    e.define(var_sym, eval(lst.car(tail), e, False))
+                else:
+                    e.define(var_sym, LazyDef(lst.car(tail), e))
 
                 tail = lst.cdr(tail)
 
@@ -264,13 +273,13 @@ def eval(value, e, is_lazy):
 
             return ldambda.Dambda(dambda_args[0], dambda_args[1])
 
-        elif head == enums.SF.RACRO:
-            dambda_args = get_args(tail, 2, repr(value))
-            # TODO check that args are symbols
-            if not lst.is_cons_list(dambda_args[0]):
-                raise ValueError("Expected cons list, got " + show.show_ast(dambda_args[0]) + " in:\n" + show.show_ast(value))
+        # elif head == enums.SF.RACRO:
+        #     dambda_args = get_args(tail, 2, repr(value))
+        #     # TODO check that args are symbols
+        #     if not lst.is_cons_list(dambda_args[0]):
+        #         raise ValueError("Expected cons list, got " + show.show_ast(dambda_args[0]) + " in:\n" + show.show_ast(value))
 
-            return ldambda.Racro(dambda_args[0], dambda_args[1])
+        #     return ldambda.Racro(dambda_args[0], dambda_args[1])
 
         elif head == enums.SF.PANIC:
             arg = eval(get_args(tail, 1, repr(value))[0], e, False)
@@ -396,23 +405,23 @@ def eval(value, e, is_lazy):
                 out = eval(out.exp, out.env, True)
             return out
 
-    elif isinstance(head, ldambda.Racro):
-        new_env = environ.Env(None)
-        tail = lst.cdr(value)
-        racro_args = head.args
-        while True:
-            if lst.is_nil(racro_args):
-                new_env.define(REST_ARGS, tail)
-                break
-            elif lst.is_nil(tail):
-                return ldambda.Racro(racro_args, racroexpand(head.body, new_env))
+    # elif isinstance(head, ldambda.Racro):
+    #     new_env = environ.Env(None)
+    #     tail = lst.cdr(value)
+    #     racro_args = head.args
+    #     while True:
+    #         if lst.is_nil(racro_args):
+    #             new_env.define(REST_ARGS, tail)
+    #             break
+    #         elif lst.is_nil(tail):
+    #             return ldambda.Racro(racro_args, racroexpand(head.body, new_env))
 
-            new_env.define(lst.car(racro_args), lst.car(tail))
+    #         new_env.define(lst.car(racro_args), lst.car(tail))
 
-            tail = lst.cdr(tail)
-            racro_args = lst.cdr(racro_args)
+    #         tail = lst.cdr(tail)
+    #         racro_args = lst.cdr(racro_args)
 
-        return eval(racroexpand(new_env, head.body), e, False)
+    #     return eval(racroexpand(new_env, head.body), e, False)
 
     elif callable(head):
         args = []
@@ -475,31 +484,31 @@ def eval_iter(value, init_e):
         stack_e = stack[-1].e
         op = evaled[0] if evaled else None
 
-        if isinstance(op, ldambda.Racro):
-            partial_racro = None
-            new_env = environ.Env(None)
-            tail = unevaled
-            racro_args = op.args
-            while True:
-                if lst.is_nil(racro_args):
-                    new_env.define(REST_ARGS, tail)
-                    break
-                elif lst.is_nil(tail):
-                    partial_racro = ldambda.Racro(racro_args, racroexpand(op.body, new_env))
-                    break
+        # if isinstance(op, ldambda.Racro):
+        #     partial_racro = None
+        #     new_env = environ.Env(None)
+        #     tail = unevaled
+        #     racro_args = op.args
+        #     while True:
+        #         if lst.is_nil(racro_args):
+        #             new_env.define(REST_ARGS, tail)
+        #             break
+        #         elif lst.is_nil(tail):
+        #             partial_racro = ldambda.Racro(racro_args, racroexpand(op.body, new_env))
+        #             break
 
-                new_env.define(lst.car(racro_args), lst.car(tail))
+        #         new_env.define(lst.car(racro_args), lst.car(tail))
 
-                tail = lst.cdr(tail)
-                racro_args = lst.cdr(racro_args)
+        #         tail = lst.cdr(tail)
+        #         racro_args = lst.cdr(racro_args)
 
-            stack.pop()
-            if not (partial_racro is None):
-                stack[-1].evaled.append(partial_racro)
-            else:
-                process_value(racroexpand(new_env, op.body), stack, stack_e)
+        #     stack.pop()
+        #     if not (partial_racro is None):
+        #         stack[-1].evaled.append(partial_racro)
+        #     else:
+        #         process_value(racroexpand(new_env, op.body), stack, stack_e)
 
-        elif lst.is_nil(unevaled) and evaled[0] != enums.SF.EVAL: # and not isinstance(evaled[0], ldambda.Lambda) and not isinstance(evaled[0], ldambda.Racro) and evaled[0] != enums.SF.EVAL and evaled[0] != enums.SF.COND:
+        if lst.is_nil(unevaled) and evaled[0] != enums.SF.EVAL: # and not isinstance(evaled[0], ldambda.Lambda) and not isinstance(evaled[0], ldambda.Racro) and evaled[0] != enums.SF.EVAL and evaled[0] != enums.SF.COND:
             if isinstance(op, ldambda.Lambda):
                 new_e = environ.Env(op.env)
                 tail_vec = evaled[1:]
@@ -578,10 +587,10 @@ def eval_iter(value, init_e):
                 stack.pop()
                 args = get_args(unevaled, 2, "TODO")
                 stack[-1].evaled.append(ldambda.Dambda(args[0], args[1]))
-            elif op == enums.SF.RACRO:
-                stack.pop()
-                args = get_args(unevaled, 2, "TODO")
-                stack[-1].evaled.append(ldambda.Racro(args[0], args[1]))
+            # elif op == enums.SF.RACRO:
+            #     stack.pop()
+            #     args = get_args(unevaled, 2, "TODO")
+            #     stack[-1].evaled.append(ldambda.Racro(args[0], args[1]))
 
             elif op == enums.SF.COND and len(evaled) == 1 and lst.is_nil(lst.cdr(unevaled)):
                 stack.pop()

@@ -41,8 +41,6 @@
 (def s-sin (cons 0.0 (s-integrate s-cos)))
 (def s-cos (cons 1.0 (s-integrate (scale -1.0 s-sin))))
 
-(defn s-sqrt (x))
-
 ; x^2 - a = 0
 ; x_0 = 1
 

@@ -68,7 +68,7 @@
 (test 55 (reduce + 0 (range 1 10)))
 (test 0 (reduce * 0 nil))
 ; warning: will break if and is replaced with a macro
-(test true (reduce and true
+(test true (reduce (lambda (a b) (and a b)) true
   (map (lambda (n) (= 0 (% n 2))) (map (lambda (n) (* n 2)) (range 1 10)))))
 
 (test "petyavasya" (foldr ++ "" '("vasya" "petya")))
@@ -109,32 +109,32 @@
 (def v '(1 "vasya" 3 (5 true 6) "petya" 8))
 
 ; failing matches
-(test false (pm (_) v))
-(test false (pm (2 _ _ _ _ _) v))
-(test false (pm (_ _ _ (5 false 6) "petya" _) v))
-(test false (pm (a b _ _ "vasya" c) v))
-(test false (pm (2 & _) v))
+(test false (eval (pm '(_) v)))
+(test false (eval (pm '(2 _ _ _ _ _) v)))
+(test false (eval (pm '(_ _ _ (5 false 6) "petya" _) v)))
+(test false (eval (pm '(a b _ _ "vasya" c) v)))
+(test false (eval (pm '(2 & _) v)))
 
 ; succeeding matches
-(test true (pm (1 "vasya" 3 (5 true 6) "petya" 8) v))
-(test true (pm (_ "vasya" 3 (5 _ 6) _ _) v))
-(test true (pm (_ "vasya" 3 _ "petya" _) v))
-(test true (pm (_ "vasya" 3 (5 & _) & _) v))
+(test true (eval (pm '(1 "vasya" 3 (5 true 6) "petya" 8) v)))
+(test true (eval (pm '(_ "vasya" 3 (5 _ 6) _ _) v)))
+(test true (eval (pm '(_ "vasya" 3 _ "petya" _) v)))
+(test true (eval (pm '(_ "vasya" 3 (5 & _) & _) v)))
 
 ; succeeding matches with destructuring
 (test true
   (do
-    (pm (a b _ d _ 8) v)
+    (eval (pm '(a b _ d _ 8) v))
     (and (= a 1) (= b "vasya") (= d '(5 true 6)))))
 
 (test true
   (do
-    (pm (x & xs) v)
+    (eval (pm '(x & xs) v))
     (and (= x (car v)) (= xs (cdr v)))))
 
 (test true
   (do
-    (pm (1 a 3 (b & c) "petya" d & e) v)
+    (eval (pm '(1 a 3 (b & c) "petya" d & e) v))
     (and (= a "vasya") (= b 5) (= c '(true 6)) (= d 8) (= e nil))))
 
 ; end pattern matching tests

@@ -6,6 +6,7 @@ class Settings:
         self.tco = True  # TODO implement
         self.eval_iter = False
         self.lazy_list = True
+        self.lazy_def = False
 
 
 settings = Settings()

@@ -23,14 +23,22 @@ def car(list):
     return list.car
 
 
+# def cdr(list):
+#     cdr = list.cdr
+#     if isinstance(cdr, LazyCDR):
+#         r = cdr.f(cdr.v, cdr.e, False)
+#         list.cdr = r
+#         return r
+#     else:
+#         return cdr
+
 def cdr(list):
-    cdr = list.cdr
-    if isinstance(cdr, LazyCDR):
-        r = cdr.f(cdr.v, cdr.e, False)
-        list.cdr = r
-        return r
-    else:
-        return cdr
+    if isinstance(list.cdr, LazyCDR):
+        list.cdr = list.cdr.f(list.cdr.v, list.cdr.e, False)
+
+    if not is_cons_list(list.cdr):
+        raise ValueError("expected list in cdr")
+    return list.cdr
 
 
 

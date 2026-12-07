@@ -159,3 +159,65 @@
 
 (def k 0)
 (while (< k 2) (print k) (+= k 1))
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+; (def x 1 y 1)
+; (while (< x 10)
+;   (while (< y 10) (+= y 1) (def a 1)
+;     (print x y a))
+;   (+= x 1))
+
+
+(defn cons-strict! (a b) (append (list a) b))
+
+(def l '(2))
+; (set! l (cons 1 l))
+; (set! l (append '(1) l))
+(set! l (cons-strict! 1 l))
+(print l)

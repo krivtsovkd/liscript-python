@@ -12,13 +12,16 @@
   (defn add (value)
     (def sym (symbol value))
     (cond (= 0 (eval sym)) (+= distinct 1) nil)
-    (eval (list += sym 1)))
+    ; (eval (list += sym 1)))
+    ; (+= (eval sym) 1))
+    (eval (list set! sym (list + sym 1))))
 
   (defn remove (value)
     (def sym (symbol value))
     (cond (<= (eval sym) 0) (error "cant remove nonexistent element from multiset") nil)
     (cond (= 1 (eval sym)) (-= distinct 1) nil)
-    (eval (list -= sym 1)))
+    ; (eval (list -= sym 1)))
+    (eval (list set! sym (list - sym 1))))
 
   (lambda (input) (eval input)))
 

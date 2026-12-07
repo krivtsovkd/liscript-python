@@ -7,7 +7,8 @@
       (set! evaluated? true)
       result))))
 
-(defracro s-cons (a b) (list a (memo-lambda (lambda () b))))
+; (defracro s-cons (a b) (list a (memo-lambda (lambda () b))))
+(defmacro s-cons (a b) (list list a (list memo-lambda (list lambda nil b))))
 (def s-car car)
 (defn s-cdr (l) ((car (cdr l))))
 

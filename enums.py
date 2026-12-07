@@ -10,7 +10,9 @@ class PR(Enum):
 
 
 class SF(Enum):
-    (DEF, SET, QUOTE, TYPEOF, CONS, CAR, CDR, COND, PRINT, READ, EVAL, SYMBOL, DO, LAMBDA, DAMBDA, RACRO, PANIC, CURTIME, DEFMACRO, WHILE, EVALIN, PYTHON) = range(22)
+    (DEF, SET, QUOTE, TYPEOF, CONS, CAR, CDR, COND, PRINT, READ, EVAL, SYMBOL, DO, LAMBDA, DAMBDA,
+        # RACRO,
+        PANIC, CURTIME, DEFMACRO, WHILE, EVALIN, PYTHON) = range(21)
 
 
 ValuesToString = {
@@ -42,7 +44,7 @@ ValuesToString = {
     SF.DO: "do",
     SF.LAMBDA: "lambda",
     SF.DAMBDA: "dambda",
-    SF.RACRO: "racro",
+    # SF.RACRO: "racro",
     SF.PANIC: "panic",
     SF.CURTIME: "current-time",
     SF.DEFMACRO: "defmacro",

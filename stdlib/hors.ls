@@ -11,7 +11,7 @@
       (has-step? (cdr path) from to)))
 
   (defn bad-pos? (path pos)
-    (pm (x y) pos)
+    (eval (pm '(x y) pos))
     (not (and (<= 1 x max-x)
               (<= 1 y max-y)
               (not (has-step? path (car path) pos)))))
