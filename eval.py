@@ -104,7 +104,7 @@ def eval(value, e, is_lazy):
         v = e.get(value)
         if isinstance(v, LazyDef):
             v = eval(v.v, v.e, False)
-            e.define(value, v)
+            e.set(value, v)
         return v
 
     if not lst.is_cons_list(value):
@@ -734,3 +734,25 @@ def macroexpand(value):
             return map_list(macroexpand, value)
     else:
         return value
+
+
+
+
+
+
+def has_laziness(val):
+    if lst.is_cons_list(val):
+        if lst.is_nil(val):
+            return False
+        return lst.is_lazy_cons_list(val) or has_laziness(lst.car(val)) or has_laziness(lst.cdr(val))
+    elif isinstance(val, ldambda.Lambda) or isinstance(val, ldambda.Dambda): # or isinstance(val, ldambda.Racro):
+        return has_laziness(val.args) or has_laziness(val.body)
+
+
+def strictify(val):
+    if lst.is_cons_list(val):
+        while not lst.is_nil(val):
+            val = lst.cdr(val)
+    elif isinstance(val, ldambda.Lambda) or isinstance(val, ldambda.Dambda): # or isinstance(val, ldambda.Racro):
+        strictify(val.args)
+        strictify(val.body)

@@ -57,10 +57,12 @@
       (def sym (symbol (++ "p-" x "-" y)))
       ; (set! init-codegen (append 0 init-codegen))
       ; (set! init-codegen (append sym init-codegen))
-      (set! init-codegen (append (list sym 0) init-codegen))
+      ; (set! init-codegen (append (list sym 0) init-codegen))
+      (set! init-codegen (cons! 0 init-codegen))
+      (set! init-codegen (cons! sym init-codegen))
       (+= y 1))
     (+= x 1))
-  (eval (cons def init-codegen))
+  (eval (cons! def init-codegen))
 
   (def total-count 0)
   (def distinct-count 0)
@@ -101,12 +103,13 @@
           (def sym (symbol (++ "s-" x "-" y "-" x1 "-" y1)))
           ; (set! init-codegen (cons false init-codegen))
           ; (set! init-codegen (cons sym init-codegen)))
-          (set! init-codegen (append (list sym false) init-codegen)))
+          ; (set! init-codegen (append (list sym false) init-codegen)))
+          (set! init-codegen (cons! false init-codegen))
+          (set! init-codegen (cons! sym init-codegen)))
         (set! l (cdr l)))
       (+= y 1))
     (+= x 1))
-  (print init-codegen)
-  (eval (cons def init-codegen))
+  (eval (cons! def init-codegen))
 
   (def count 0)
 
@@ -122,7 +125,6 @@
   (defn remove (from to)
     (eval (pm '((from-x from-y) (to-x to-y)) (list from to)))
     (def sym (symbol (++ "s-" from-x "-" from-y "-" to-x "-" to-y)))
-    (print sym)
     (def val (eval sym))
 
     (when val
@@ -191,27 +193,25 @@
   (def path (list p-0) dirs-stack (list all-directions) result nil)
 
   (while (not (nil? path))
-    (print path)
     (def unstepped-directions (car dirs-stack))
     (cond
       (good-path? path) (set! result path path nil)
       (nil? unstepped-directions)
         (do
           (when (not (nil? (cdr path)))
-            ; (print (car path) (car (cdr path)))
             ((step-set 'remove) (car (cdr path)) (car path)))
           ((path-set 'remove) (car path))
           (set! path (cdr path) dirs-stack (cdr dirs-stack)))
       (do
         (def next-pos (zip-with + (car path) (car unstepped-directions)))
-        (def next-dirs (cons (cdr unstepped-directions) (cdr dirs-stack)))
+        (def next-dirs (cons! (cdr unstepped-directions) (cdr dirs-stack)))
         (cond
           (bad-pos? path next-pos) (set! dirs-stack next-dirs)
           (do
             ((step-set 'add) (car path) next-pos)
             ((path-set 'add) next-pos)
             (set!
-              path (append (list next-pos) path)
-              dirs-stack (append (list all-directions) next-dirs)))))))
+              path (cons! next-pos path)
+              dirs-stack (cons! all-directions next-dirs)))))))
 
   result)

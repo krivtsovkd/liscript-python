@@ -36,10 +36,15 @@ def evaluate(text, e, is_file):
     text = parser.strip_left(text)
     out = None
 
+    # "(defn f (x) (print x) x)"
     while text:
         x = ()
         try:
             x, text = parser.parse(text)
+            # ast: (defn f (x) (print x) x)
+            if eval.has_laziness(x):
+                print("AAAAAAAAAAAAAAAAAA")
+
             text = parser.strip_left(text)
         except ValueError as err:
             print("Parser Error:", err)
@@ -47,6 +52,11 @@ def evaluate(text, e, is_file):
 
         try:
             x = eval.macroexpand(x)
+            eval.strictify(x)  # TODO test if нужно
+            # ast: (def f (lambda (x) (do (print x) x)))
+            # if eval.has_laziness(x):
+            #     print("AAAAAAAAAAAAAAAAAA 2 (after macroexpand)")
+
             # print("macroexpand:")
             # print(show.show_ast(x))
             if settings.settings.eval_iter:

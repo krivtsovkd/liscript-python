@@ -4,6 +4,8 @@
 (def list (lambda () rest-args))
 (def list? (lambda (l) (= "list" (typeof l))))
 (def symbol? (lambda (s) (= "symbol" (typeof s))))
+(def \n "
+")
 
 (def benchmark (lambda (label f)
   (do
@@ -139,6 +141,12 @@
     (<= n 0) x
     (n-times (- n 1) f (f x))))
 
+; (defn n-times-i-core (i n f x)
+;   (cond
+;     (>= i n) x
+;     (n-times-i-core (+ i 1) n f (f i x))))
+; (def n-times-i (n-times-i-core 0))
+
 (defn list-ref (i l)
   (cond
     (< i 0) (error "Index < 0")
@@ -200,14 +208,14 @@
 
 (def repeat (repeat-impl nil))
 
-; (defn filter (f l)
-;   (cond
-;     (nil? l) nil
-;     (do
-;       (def rest (filter f (cdr l)))
-;       (cond
-;         (f (car l)) (cons (car l) rest)
-;         rest))))
+(defn filter-def (f l)
+  (cond
+    (nil? l) nil
+    (do
+      (def rest (filter-def f (cdr l)))
+      (cond
+        (f (car l)) (cons (car l) rest)
+        rest))))
 
 (defn filter (f l)
   (cond
@@ -389,3 +397,34 @@
   (reduce (lambda (acc e) (append acc e)) nil))
 
 (defn id (x) x)
+(defn cons! (e l) (cons e l))
+
+(defn apply (f args) (eval (cons f args)))
+
+(defn take-even (l)
+  (cond
+    (nil? l) nil
+    (nil? (cdr l)) l
+    (cons (car l) (take-even (cdr (cdr l))))))
+
+; loop
+; (loop (acc ""
+;        i 0)
+;   (print acc)
+;   (print i)
+;   (cond (>= i n) acc (recur (++ acc "vasya") (+ i 1))))
+
+; ((lambda ()
+;   (do
+;     (def recur
+;       (lambda (acc i) (do (print acc) (print i) (cond (>= i n) acc (recur (++ acc "vasya") (+ i 1))))))
+;     (recur "" 0))))
+(defmacro loop (args)
+  (list
+    (list lambda nil
+      (list do
+        (list def 'recur
+          (list lambda (take-even args) (cons do rest-args)))
+        (cons 'recur (take-even (cdr args)))))))
+
+(defn strictify! (x) (cond (list? x) (++ x)) x)

@@ -15,6 +15,10 @@ def is_cons_list(val):
     return isinstance(val, List)
 
 
+def is_lazy_cons_list(val):
+    return is_cons_list(val) and isinstance(val.cdr, LazyCDR)
+
+
 def cons(car, cdr):
     return List(car, cdr)
 
@@ -39,6 +43,7 @@ def cdr(list):
     if not is_cons_list(list.cdr):
         raise ValueError("expected list in cdr")
     return list.cdr
+
 
 
 
