@@ -741,12 +741,15 @@ def macroexpand(value):
 
 
 def has_laziness(val):
+    # print(show.show_ast(val))
     if lst.is_cons_list(val):
         if lst.is_nil(val):
             return False
         return lst.is_lazy_cons_list(val) or has_laziness(lst.car(val)) or has_laziness(lst.cdr(val))
     elif isinstance(val, ldambda.Lambda) or isinstance(val, ldambda.Dambda): # or isinstance(val, ldambda.Racro):
         return has_laziness(val.args) or has_laziness(val.body)
+    else:
+        return False
 
 
 def strictify(val):

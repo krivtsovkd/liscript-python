@@ -257,7 +257,8 @@
     (nil? a) b
     (append-reverse (cdr a) (cons (car a) b))))
 
-(def length (reduce (lambda (acc e) (+ 1 acc)) 0))
+; (def length (reduce (lambda (acc e) (+ 1 acc)) 0))
+(def length (reduce inc 0))
 (def reverse (reduce (lambda (acc x) (cons x acc)) nil))
 
 (defn map-tco (f l) (reverse (map-reverse f l)))

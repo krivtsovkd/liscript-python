@@ -42,8 +42,6 @@ def evaluate(text, e, is_file):
         try:
             x, text = parser.parse(text)
             # ast: (defn f (x) (print x) x)
-            if eval.has_laziness(x):
-                print("AAAAAAAAAAAAAAAAAA")
 
             text = parser.strip_left(text)
         except ValueError as err:
@@ -52,10 +50,12 @@ def evaluate(text, e, is_file):
 
         try:
             x = eval.macroexpand(x)
-            eval.strictify(x)  # TODO test if нужно
+            # eval.strictify(x)  # test if нужно # обновление : не нужно
             # ast: (def f (lambda (x) (do (print x) x)))
             # if eval.has_laziness(x):
             #     print("AAAAAAAAAAAAAAAAAA 2 (after macroexpand)")
+            # else:
+            #     print("no laziness")
 
             # print("macroexpand:")
             # print(show.show_ast(x))
@@ -65,6 +65,7 @@ def evaluate(text, e, is_file):
                 # print(max_stack_size[0])
             else:
                 x = eval.eval(x, env.runtime_env, False)
+
             out = show.show_ast(x)
             if not is_file:
                 print(out)
